@@ -1,87 +1,57 @@
-// Supabase Configuration
-// Replace these with your actual Supabase project URL and Anon Key
-const SUPABASE_URL = 'https://dpgsiiapjdrxszrbiyxl.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_secret_S5UxlOp2KtstC02PLjDqtw_QavuhQf9';
+// Local-first persistence for GAP Brinjal Training Portal.
+// No privileged Supabase credentials belong in browser code.
+// Cloud sync can be reintroduced only with a public anon/publishable key and verified RLS.
+const LOCAL_PROGRESS_KEY = 'gap_br_completed_lessons_v1';
+const LOCAL_RECORDS_KEY = 'gap_br_farm_records_v1';
 
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-// Test Supabase connection
-async function testSupabaseConnection() {
+function readLocalJSON(key, fallback) {
     try {
-        const { data, error } = await supabaseClient.from('completed_lessons').select('count').limit(1);
-        if (error && error.code !== 'PGRST116') { // PGRST116 is no rows, which is expected
-            console.error('Supabase connection error:', error);
-            return false;
-        }
-        console.log('Supabase connection successful');
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+    } catch (error) {
+        console.warn('Local data could not be read:', error);
+        return fallback;
+    }
+}
+
+function writeLocalJSON(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
         return true;
-    } catch (err) {
-        console.error('Supabase test failed:', err);
+    } catch (error) {
+        console.error('Local data could not be saved:', error);
+        if (typeof showToast === 'function') {
+            showToast('এই ডিভাইসে তথ্য সংরক্ষণ করা যায়নি। জায়গা খালি করে আবার চেষ্টা করুন।');
+        }
         return false;
     }
 }
 
-// Database persistence helpers
 const db = {
     async saveCompletedLesson(lessonId) {
-        if (!currentUser) return;
-        const { error } = await supabaseClient
-            .from('completed_lessons')
-            .upsert({ user_id: currentUser.id, lesson_id: lessonId, completed_at: new Date() });
-        if (error) console.error('Error saving lesson:', error);
+        const ids = readLocalJSON(LOCAL_PROGRESS_KEY, []);
+        if (!ids.includes(lessonId)) ids.push(lessonId);
+        writeLocalJSON(LOCAL_PROGRESS_KEY, ids);
     },
 
     async removeCompletedLesson(lessonId) {
-        if (!currentUser) return;
-        const { error } = await supabaseClient
-            .from('completed_lessons')
-            .delete()
-            .match({ user_id: currentUser.id, lesson_id: lessonId });
-        if (error) console.error('Error removing lesson:', error);
+        const ids = readLocalJSON(LOCAL_PROGRESS_KEY, []);
+        writeLocalJSON(LOCAL_PROGRESS_KEY, ids.filter(id => id !== lessonId));
     },
 
     async getCompletedLessons() {
-        if (!currentUser) return [];
-        const { data, error } = await supabaseClient
-            .from('completed_lessons')
-            .select('lesson_id')
-            .eq('user_id', currentUser.id);
-        if (error) {
-            console.error('Error fetching lessons:', error);
-            return [];
-        }
-        return data.map(item => item.lesson_id);
+        const ids = readLocalJSON(LOCAL_PROGRESS_KEY, []);
+        return Array.isArray(ids) ? ids : [];
     },
 
     async saveFarmRecord(record) {
-        if (!currentUser) return;
-        const { error } = await supabaseClient
-            .from('farm_records')
-            .insert({
-                user_id: currentUser.id,
-                date: record.date,
-                category: record.category,
-                description: record.desc
-            });
-        if (error) console.error('Error saving record:', error);
+        const records = readLocalJSON(LOCAL_RECORDS_KEY, []);
+        records.unshift({ id: Date.now(), ...record });
+        writeLocalJSON(LOCAL_RECORDS_KEY, records);
     },
 
     async getFarmRecords() {
-        if (!currentUser) return [];
-        const { data, error } = await supabaseClient
-            .from('farm_records')
-            .select('*')
-            .eq('user_id', currentUser.id)
-            .order('date', { ascending: false });
-        if (error) {
-            console.error('Error fetching records:', error);
-            return [];
-        }
-        return data.map(r => ({
-            id: r.id,
-            date: r.date,
-            category: r.category,
-            desc: r.description
-        }));
+        const records = readLocalJSON(LOCAL_RECORDS_KEY, []);
+        return Array.isArray(records) ? records : [];
     }
 };
