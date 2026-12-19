@@ -1,116 +1,46 @@
 # GAP Brinjal Training Portal
 
-An interactive web application for Good Agricultural Practices (GAP) training in brinjal cultivation, specifically designed for Bangladesh. This portal provides comprehensive lessons, farm logging, assessment tools, and visual resources extracted from official protocols.
+An interactive, bilingual (Bangla/English) learning portal for Good Agricultural Practices (GAP) in brinjal cultivation in Bangladesh.
 
-## Features
+## Start a training session
 
-- **Interactive Training Modules**: Step-by-step lessons on GAP protocols
-- **Farm Activity Logging**: Record and track farming activities
-- **Knowledge Assessment**: Quiz system to test understanding
-- **Visual Library**: Gallery of farming images and diagrams
-- **Cultivation Timeline**: Scheduled farming activities
-- **Resource Downloads**: Access to official GAP documents
-- **Bilingual Support**: English and Bengali (বাংলা) interface
-- **User Authentication**: Login/Signup with Supabase
-- **Cloud Data Storage**: User progress and records stored in Supabase
+1. Open the deployed portal in a modern browser (Chrome is recommended).
+2. Choose **বাংলা / English** from the language control.
+3. Open **Modules** and select a lesson or use the search field.
+4. Use **Read Aloud** where available, and mark lessons complete as the session progresses.
+5. Use **Assessment**, **Visual Library**, and **Presentations** as learning activities.
+6. Use **Print** from the browser when a paper handout is needed.
 
-## Technologies Used
+No account or email login is required for the current local-first training build. Lesson completion and farm-log entries are stored in the browser on the device being used. They do not automatically sync to another device or to participants. Do not enter personal, confidential, or identifiable farmer information on a shared training device.
 
-- **Frontend**: HTML5, CSS3, JavaScript (ES6+)
-- **Backend**: Supabase (Authentication & Database)
-- **Icons**: Lucide Icons
-- **Fonts**: Google Fonts (Plus Jakarta Sans, Hind Siliguri)
-- **Styling**: Custom CSS with responsive design
+## Important data and security notes
 
-## Supabase Setup
+- The application currently uses local browser storage for progress and farm-log data.
+- Do not add Supabase service-role/secret keys or other privileged credentials to frontend files.
+- Cloud sync is intentionally disabled until a public anon/publishable key and correctly tested Row Level Security (RLS) policies are configured.
+- Existing lesson text is retained as supplied. Some source-extracted entries may contain encoding/OCR artefacts or incomplete fragments; trainers should verify technical recommendations against the original Bangladesh GAP protocol before teaching or applying them.
+- The producer/farm registration form contains personal and farm-identifying fields. Use only authorised demonstration data; do not publish or share real participant records.
 
-1. Create a new project at [supabase.com](https://supabase.com)
-2. Go to Project Settings > API to get your Project URL and Anon Key
-3. Update `supabase.js` with your credentials:
-   const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-   const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-4. Create the following tables in your Supabase dashboard:
+## Local development
 
-   **completed_lessons**:
-   - `user_id` (uuid, references auth.users.id) - Primary Key: auto-generated
-   - `lesson_id` (text)
-   - `completed_at` (timestamp with time zone) - Default: now()
+This is a static HTML/CSS/JavaScript application.
 
-   **farm_records**:
-   - `id` (bigint, auto-increment) - Primary Key
-   - `user_id` (uuid, references auth.users.id)
-   - `date` (date)
-   - `category` (text)
-   - `description` (text)
-
-   Enable Row Level Security (RLS) and create policies to allow users to access only their own data.
-
-### Local Development
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/yourusername/gap-brinjal.git
-   cd gap-brinjal
-   ```
-
-2. Start a local server:
-
-   ```bash
-   # Using npm (recommended)
-   npm start
-
-   # OR using Python
-   python -m http.server 8000
-   ```
-
-3. Open [http://localhost:8000](http://localhost:8000) in your browser
-
-## Deployment
-
-### Vercel (Recommended)
-
-1. Push your code to GitHub
-2. Connect your GitHub repository to Vercel
-3. Deploy automatically - no additional configuration needed
-
-The app is static and will deploy directly to Vercel without build steps.
-
-### Other Platforms
-
-The app can be deployed to any static hosting service like:
-
-- Netlify
-- GitHub Pages
-- Firebase Hosting
-
-## Project Structure
-
-```text
-gap-brinjal/
-├── index.html          # Main HTML file
-├── style.css           # Stylesheets
-├── app.js              # Main application logic
-├── auth.js             # Authentication handling
-├── supabase.js         # Supabase configuration and database functions
-├── data.js             # Lesson and quiz data
-├── extracted_assets/   # Images and branding
-│   ├── branding/       # Logo and cover images
-│   └── images/         # Lesson images
-├── Brinjal.pdf         # Official GAP document
-└── README.md           # This file
+```bash
+npm install
+npm start
 ```
 
-## Data Sources
+Then open http://localhost:8000.
 
-- Official Bangladesh GAP protocols
-- BARC (Bangladesh Agricultural Research Council)
-- DAE (Department of Agricultural Extension)
+## Quality checks
 
-## Contributing
+```bash
+node --check app.js
+node --check auth.js
+node --check supabase.js
+node --check data.js
+```
 
-Contributions are welcome! Please feel free to submit issues and pull requests.
+## Data sources
 
-## License
-
-This project is developed for educational purposes in agricultural training.
+The portal identifies Bangladesh GAP protocols and BARC/DAE materials as its source basis. Check the original approved document and its current version before treating any lesson, rate, interval, or certification requirement as authoritative.
